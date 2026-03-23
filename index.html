@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mien Shiang Moodboard — 3D Explorer</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #000;
+    color: #fff;
+    font-family: -apple-system, 'Helvetica Neue', sans-serif;
+    overflow: hidden;
+    cursor: default;
+  }
+  canvas { display: block; }
+
+  #ui {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    padding: 24px 32px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    z-index: 100;
+    pointer-events: none;
+  }
+  #breadcrumb {
+    font-size: 14px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.5);
+    pointer-events: auto;
+  }
+  #breadcrumb span {
+    cursor: pointer;
+    transition: color 0.3s;
+  }
+  #breadcrumb span:hover { color: rgba(255,255,255,0.9); }
+  #breadcrumb .sep { margin: 0 8px; color: rgba(255,255,255,0.2); }
+  #breadcrumb .current { color: rgba(255,255,255,0.9); }
+
+  #title {
+    position: fixed;
+    bottom: 60px;
+    left: 0; right: 0;
+    text-align: center;
+    z-index: 100;
+    pointer-events: none;
+    transition: opacity 0.5s;
+  }
+  #title h1 {
+    font-size: 28px;
+    font-weight: 300;
+    letter-spacing: 4px;
+    margin-bottom: 8px;
+  }
+  #title p {
+    font-size: 13px;
+    color: rgba(255,255,255,0.4);
+    letter-spacing: 2px;
+  }
+
+  #hint {
+    position: fixed;
+    bottom: 24px;
+    left: 0; right: 0;
+    text-align: center;
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.2);
+    z-index: 100;
+    pointer-events: none;
+  }
+
+  #poster-overlay {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.9);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    z-index: 200;
+    cursor: pointer;
+  }
+  #poster-overlay img {
+    max-height: 85vh;
+    max-width: 90vw;
+    border-radius: 8px;
+    box-shadow: 0 20px 80px rgba(180,100,40,0.3);
+  }
+
+  .loading {
+    position: fixed;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 14px;
+    letter-spacing: 3px;
+    color: rgba(255,255,255,0.4);
+    z-index: 300;
+  }
+</style>
+</head>
+<body>
+
+<div id="ui">
+  <div id="breadcrumb"></div>
+</div>
+<div id="title">
+  <h1>12 HOUSES</h1>
+  <p>Mien Shiang Moodboard</p>
+</div>
+<div id="hint">Click a house to explore</div>
+<div id="poster-overlay" onclick="closePoster()">
+  <img id="poster-img" src="">
+</div>
+<div class="loading" id="loading">SCANNING POSTERS...</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+// ─── DATA ───────────────────────────────────────────────────────────────
+
+const PALACES = [
+  { num: 1,  name: "Life & Destiny",       chinese: "命宮",   emoji: "✨", folder: "palace_01_life_destiny" },
+  { num: 2,  name: "Career & Status",      chinese: "官祿宮", emoji: "🏆", folder: "palace_02_career_status" },
+  { num: 3,  name: "Wealth",               chinese: "財帛宮", emoji: "💰", folder: "palace_03_wealth" },
+  { num: 4,  name: "Marriage & Love",       chinese: "夫妻宮", emoji: "💕", folder: "palace_04_love_marriage" },
+  { num: 5,  name: "Children",             chinese: "子女宮", emoji: "🌱", folder: "palace_05_children" },
+  { num: 6,  name: "Siblings & Social",    chinese: "兄弟宮", emoji: "👥", folder: "palace_06_social_siblings" },
+  { num: 7,  name: "Health",               chinese: "疾危宮", emoji: "💪", folder: "palace_07_health" },
+  { num: 8,  name: "Travel & Change",      chinese: "遷移宮", emoji: "🌍", folder: "palace_08_travel_change" },
+  { num: 9,  name: "Support",              chinese: "奴僕宮", emoji: "🤝", folder: "palace_09_support" },
+  { num: 10, name: "Property",             chinese: "田宅宮", emoji: "🏠", folder: "palace_10_property" },
+  { num: 11, name: "Fortune & Happiness",  chinese: "福德宮", emoji: "🍀", folder: "palace_11_fortune_happiness" },
+  { num: 12, name: "Parents",              chinese: "父母宮", emoji: "👤", folder: "palace_12_parents" },
+];
+
+const FILMS = {
+  palace_01_life_destiny: [
+    { title: "2001: A Space Odyssey", base: "palace_01_2001_a_space_odyssey" },
+    { title: "Stalker", base: "palace_01_stalker" },
+    { title: "Synecdoche, New York", base: "palace_01_synecdoche_new_york" },
+    { title: "Ikiru", base: "palace_01_ikiru" },
+    { title: "Tokyo Story", base: "palace_01_tokyo_story" },
+  ],
+  palace_02_career_status: [
+    { title: "There Will Be Blood", base: "palace_02_there_will_be_blood" },
+    { title: "All About Eve", base: "palace_02_all_about_eve" },
+    { title: "Sweet Smell of Success", base: "palace_02_sweet_smell_of_success" },
+    { title: "Guru", base: "palace_02_guru" },
+    { title: "Hero", base: "palace_02_hero" },
+  ],
+  palace_03_wealth: [
+    { title: "Citizen Kane", base: "palace_03_citizen_kane" },
+    { title: "Wall Street", base: "palace_03_wall_street" },
+    { title: "Casino", base: "palace_03_casino" },
+    { title: "Raise the Red Lantern", base: "palace_03_raise_the_red_lantern" },
+    { title: "Devdas", base: "palace_03_devdas" },
+  ],
+  palace_04_love_marriage: [
+    { title: "Eternal Sunshine", base: "palace_04_eternal_sunshine" },
+    { title: "Before Sunrise", base: "palace_04_before_sunrise" },
+    { title: "Casablanca", base: "palace_04_casablanca" },
+    { title: "In the Mood for Love", base: "palace_04_in_the_mood_for_love" },
+    { title: "DDLJ", base: "palace_04_ddlj" },
+  ],
+  palace_05_children: [
+    { title: "The 400 Blows", base: "palace_05_the_400_blows" },
+    { title: "Bicycle Thieves", base: "palace_05_bicycle_thieves" },
+    { title: "Central Station", base: "palace_05_central_station" },
+    { title: "Pather Panchali", base: "palace_05_pather_panchali" },
+    { title: "Nobody Knows", base: "palace_05_nobody_knows" },
+  ],
+  palace_06_social_siblings: [
+    { title: "Stand By Me", base: "palace_06_stand_by_me" },
+    { title: "Royal Tenenbaums", base: "palace_06_the_royal_tenenbaums" },
+    { title: "Dazed and Confused", base: "palace_06_dazed_and_confused" },
+    { title: "Dil Chahta Hai", base: "palace_06_dil_chahta_hai" },
+    { title: "Sholay", base: "palace_06_sholay" },
+  ],
+  palace_07_health: [
+    { title: "The Wrestler", base: "palace_07_the_wrestler" },
+    { title: "Philadelphia", base: "palace_07_philadelphia" },
+    { title: "The Diving Bell", base: "palace_07_the_diving_bell" },
+    { title: "Anand", base: "palace_07_anand" },
+    { title: "Departures", base: "palace_07_departures" },
+  ],
+  palace_08_travel_change: [
+    { title: "Motorcycle Diaries", base: "palace_08_motorcycle_diaries" },
+    { title: "Lost in Translation", base: "palace_08_lost_in_translation" },
+    { title: "Into the Wild", base: "palace_08_into_the_wild" },
+    { title: "Yi Yi", base: "palace_08_yi_yi" },
+    { title: "Darjeeling Limited", base: "palace_08_darjeeling_limited" },
+  ],
+  palace_09_support: [
+    { title: "The Godfather", base: "palace_09_the_godfather" },
+    { title: "Goodfellas", base: "palace_09_goodfellas" },
+    { title: "Heat", base: "palace_09_heat" },
+    { title: "Rang De Basanti", base: "palace_09_rang_de_basanti" },
+    { title: "A Better Tomorrow", base: "palace_09_a_better_tomorrow" },
+  ],
+  palace_10_property: [
+    { title: "Rebecca", base: "palace_10_rebecca" },
+    { title: "The Shining", base: "palace_10_the_shining" },
+    { title: "Gone with the Wind", base: "palace_10_gone_with_the_wind" },
+    { title: "Spirited Away", base: "palace_10_spirited_away" },
+    { title: "Mughal-E-Azam", base: "palace_10_mughal_e_azam" },
+  ],
+  palace_11_fortune_happiness: [
+    { title: "Amélie", base: "palace_11_amelie" },
+    { title: "Cinema Paradiso", base: "palace_11_cinema_paradiso" },
+    { title: "Babette's Feast", base: "palace_11_babettes_feast" },
+    { title: "Shall We Dance?", base: "palace_11_shall_we_dance" },
+    { title: "3 Idiots", base: "palace_11_3_idiots" },
+  ],
+  palace_12_parents: [
+    { title: "Ordinary People", base: "palace_12_ordinary_people" },
+    { title: "Secrets & Lies", base: "palace_12_secrets_and_lies" },
+    { title: "The Ice Storm", base: "palace_12_the_ice_storm" },
+    { title: "Mother", base: "palace_12_mother" },
+    { title: "Deewar", base: "palace_12_deewar" },
+  ],
+};
+
+// ─── SCENE SETUP ────────────────────────────────────────────────────────
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x000000, 0.012);
+
+const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+camera.position.set(0, 25, 45);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.2;
+document.body.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.05;
+controls.maxDistance = 80;
+controls.minDistance = 5;
+
+// Lighting
+const ambientLight = new THREE.AmbientLight(0x332211, 0.8);
+scene.add(ambientLight);
+
+const warmLight = new THREE.PointLight(0xdd8844, 2, 100);
+warmLight.position.set(0, 20, 0);
+scene.add(warmLight);
+
+const rimLight = new THREE.PointLight(0x664422, 1, 80);
+rimLight.position.set(-20, 10, -20);
+scene.add(rimLight);
+
+// ─── STATE ──────────────────────────────────────────────────────────────
+
+let currentLevel = 'houses';  // 'houses' | 'movies' | 'posters'
+let currentPalace = null;
+let currentFilm = null;
+let activeNodes = [];
+let activeLines = [];
+let activeLabels = [];
+let animatingCamera = false;
+
+const raycaster = new THREE.Raycaster();
+const mouse = new THREE.Vector2();
+const textureLoader = new THREE.TextureLoader();
+const clickableObjects = [];
+
+// ─── HELPERS ────────────────────────────────────────────────────────────
+
+function createTextCanvas(text, fontSize = 48, color = 'rgba(255,255,255,0.8)') {
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  ctx.font = `${fontSize}px -apple-system, Helvetica, sans-serif`;
+  const metrics = ctx.measureText(text);
+  canvas.width = Math.ceil(metrics.width) + 20;
+  canvas.height = fontSize * 1.5;
+  ctx.font = `${fontSize}px -apple-system, Helvetica, sans-serif`;
+  ctx.fillStyle = color;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, canvas.width / 2, canvas.height / 2);
+  return canvas;
+}
+
+function createLabel(text, position, fontSize = 36) {
+  const canvas = createTextCanvas(text, fontSize);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.minFilter = THREE.LinearFilter;
+  const aspect = canvas.width / canvas.height;
+  const height = fontSize / 30;
+  const material = new THREE.SpriteMaterial({ map: texture, transparent: true, depthTest: false });
+  const sprite = new THREE.Sprite(material);
+  sprite.scale.set(height * aspect, height, 1);
+  sprite.position.copy(position);
+  sprite.position.y -= 2.2;
+  scene.add(sprite);
+  activeLabels.push(sprite);
+  return sprite;
+}
+
+function createGlowSphere(position, color = 0xdd8844, size = 1.2) {
+  // Core sphere
+  const geo = new THREE.SphereGeometry(size, 32, 32);
+  const mat = new THREE.MeshStandardMaterial({
+    color: color,
+    emissive: color,
+    emissiveIntensity: 0.4,
+    roughness: 0.3,
+    metalness: 0.1,
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.position.copy(position);
+  scene.add(mesh);
+
+  // Glow
+  const glowGeo = new THREE.SphereGeometry(size * 1.8, 16, 16);
+  const glowMat = new THREE.MeshBasicMaterial({
+    color: color,
+    transparent: true,
+    opacity: 0.08,
+  });
+  const glow = new THREE.Mesh(glowGeo, glowMat);
+  glow.position.copy(position);
+  scene.add(glow);
+
+  activeNodes.push(mesh, glow);
+  return mesh;
+}
+
+function createLine(from, to, color = 0x553322) {
+  const points = [from.clone(), to.clone()];
+  const geo = new THREE.BufferGeometry().setFromPoints(points);
+  const mat = new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.3 });
+  const line = new THREE.Line(geo, mat);
+  scene.add(line);
+  activeLines.push(line);
+  return line;
+}
+
+function clearScene() {
+  activeNodes.forEach(n => { scene.remove(n); n.geometry?.dispose(); n.material?.dispose(); });
+  activeLines.forEach(l => { scene.remove(l); l.geometry?.dispose(); l.material?.dispose(); });
+  activeLabels.forEach(s => { scene.remove(s); s.material.map?.dispose(); s.material?.dispose(); });
+  activeNodes = [];
+  activeLines = [];
+  activeLabels = [];
+  clickableObjects.length = 0;
+}
+
+function animateCamera(targetPos, targetLookAt, duration = 1200) {
+  animatingCamera = true;
+  const startPos = camera.position.clone();
+  const startTarget = controls.target.clone();
+  const startTime = Date.now();
+
+  function step() {
+    const elapsed = Date.now() - startTime;
+    const t = Math.min(elapsed / duration, 1);
+    const ease = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+    camera.position.lerpVectors(startPos, targetPos, ease);
+    controls.target.lerpVectors(startTarget, targetLookAt, ease);
+    controls.update();
+
+    if (t < 1) {
+      requestAnimationFrame(step);
+    } else {
+      animatingCamera = false;
+    }
+  }
+  step();
+}
+
+// ─── VIEWS ──────────────────────────────────────────────────────────────
+
+function showHouses() {
+  clearScene();
+  currentLevel = 'houses';
+  currentPalace = null;
+  currentFilm = null;
+
+  document.getElementById('breadcrumb').innerHTML = '<span class="current">12 HOUSES</span>';
+  document.getElementById('title').innerHTML = '<h1>12 HOUSES</h1><p>Mien Shiang Moodboard</p>';
+  document.getElementById('hint').textContent = 'Click a house to explore';
+
+  // Center node
+  const center = createGlowSphere(new THREE.Vector3(0, 0, 0), 0xaa6633, 1.5);
+
+  PALACES.forEach((palace, i) => {
+    const angle = (i / 12) * Math.PI * 2 - Math.PI / 2;
+    const radius = 18;
+    const x = Math.cos(angle) * radius;
+    const z = Math.sin(angle) * radius;
+    const pos = new THREE.Vector3(x, 0, z);
+
+    const colors = [0xdd8844, 0xcc6633, 0xbb7744, 0xaa5533, 0xdd9955,
+                    0xcc8855, 0xbb6644, 0xaa7744, 0xdd7733, 0xcc9944,
+                    0xbb8833, 0xaa6655];
+    const node = createGlowSphere(pos, colors[i], 1.2);
+    node.userData = { type: 'palace', index: i, palace };
+    clickableObjects.push(node);
+
+    createLine(new THREE.Vector3(0, 0, 0), pos);
+    createLabel(`${palace.num}. ${palace.name}`, pos, 28);
+  });
+
+  animateCamera(new THREE.Vector3(0, 25, 45), new THREE.Vector3(0, 0, 0));
+}
+
+function showMovies(palaceIndex) {
+  clearScene();
+  const palace = PALACES[palaceIndex];
+  currentLevel = 'movies';
+  currentPalace = palaceIndex;
+  currentFilm = null;
+
+  document.getElementById('breadcrumb').innerHTML =
+    `<span onclick="window.goToHouses()">12 HOUSES</span><span class="sep">/</span><span class="current">${palace.name.toUpperCase()}</span>`;
+  document.getElementById('title').innerHTML =
+    `<h1>${palace.emoji} ${palace.name}</h1><p>${palace.chinese}</p>`;
+  document.getElementById('hint').textContent = 'Click a film to see all posters';
+
+  const films = FILMS[palace.folder] || [];
+  const centerPos = new THREE.Vector3(0, 0, 0);
+  const centerNode = createGlowSphere(centerPos, 0xdd8844, 1.5);
+
+  films.forEach((film, i) => {
+    const angle = (i / films.length) * Math.PI * 2 - Math.PI / 2;
+    const radius = 10;
+    const pos = new THREE.Vector3(
+      Math.cos(angle) * radius,
+      0,
+      Math.sin(angle) * radius
+    );
+
+    // Load primary poster as texture on a plane
+    const posterPath = `${palace.folder}/${film.base}.jpg`;
+    const texture = textureLoader.load(posterPath);
+    texture.minFilter = THREE.LinearFilter;
+
+    const planeGeo = new THREE.PlaneGeometry(3, 4.5);
+    const planeMat = new THREE.MeshBasicMaterial({
+      map: texture,
+      side: THREE.DoubleSide,
+      transparent: true,
+    });
+    const plane = new THREE.Mesh(planeGeo, planeMat);
+    plane.position.copy(pos);
+    plane.position.y = 2.5;
+    scene.add(plane);
+    activeNodes.push(plane);
+    plane.userData = { type: 'film', index: i, film, palace, billboard: true };
+    clickableObjects.push(plane);
+
+    createLine(centerPos, pos, 0x553322);
+  });
+
+  animateCamera(new THREE.Vector3(0, 12, 20), new THREE.Vector3(0, 0, 0));
+}
+
+function showPosters(palaceIndex, filmIndex) {
+  clearScene();
+  const palace = PALACES[palaceIndex];
+  const films = FILMS[palace.folder] || [];
+  const film = films[filmIndex];
+  currentLevel = 'posters';
+  currentFilm = filmIndex;
+
+  document.getElementById('breadcrumb').innerHTML =
+    `<span onclick="window.goToHouses()">12 HOUSES</span><span class="sep">/</span>` +
+    `<span onclick="window.goToMovies(${palaceIndex})">${palace.name.toUpperCase()}</span><span class="sep">/</span>` +
+    `<span class="current">${film.title.toUpperCase()}</span>`;
+  document.getElementById('title').innerHTML =
+    `<h1>${film.title}</h1><p>${palace.name} — ${palace.chinese}</p>`;
+  document.getElementById('hint').textContent = 'Click a poster to view full size';
+
+  // Center node with primary poster
+  const centerPos = new THREE.Vector3(0, 0, 0);
+  const primaryPath = `${palace.folder}/${film.base}.jpg`;
+  const primaryTex = textureLoader.load(primaryPath);
+  primaryTex.minFilter = THREE.LinearFilter;
+
+  const centerGeo = new THREE.PlaneGeometry(4, 6);
+  const centerMat = new THREE.MeshStandardMaterial({
+    map: primaryTex,
+    emissive: 0x221100,
+    emissiveIntensity: 0.3,
+    roughness: 0.7,
+    side: THREE.DoubleSide,
+  });
+  const centerPlane = new THREE.Mesh(centerGeo, centerMat);
+  centerPlane.position.copy(centerPos);
+  centerPlane.position.y = 3;
+  centerPlane.userData = { type: 'poster', src: primaryPath, billboard: true };
+  scene.add(centerPlane);
+  activeNodes.push(centerPlane);
+  clickableObjects.push(centerPlane);
+
+  // Load alt posters in concentric rings — probe up to 150 alts
+  const maxAlts = 150;
+  let loadedCount = 0;
+
+  for (let i = 1; i <= maxAlts; i++) {
+    const altNum = String(i).padStart(2, '0');
+    const altPath = `${palace.folder}/${film.base}_alt_${altNum}.jpg`;
+
+    const img = new Image();
+    img.onload = () => {
+      loadedCount++;
+      const perRing = 12;
+      const ringNum = Math.ceil(loadedCount / perRing);
+      const posInRing = ((loadedCount - 1) % perRing);
+      const radius = 8 + (ringNum - 1) * 5;
+      const angleOffset = (posInRing / perRing) * Math.PI * 2 - Math.PI / 2;
+
+      const pos = new THREE.Vector3(
+        Math.cos(angleOffset) * radius,
+        2,
+        Math.sin(angleOffset) * radius
+      );
+
+      const tex = textureLoader.load(altPath);
+      tex.minFilter = THREE.LinearFilter;
+      const geo = new THREE.PlaneGeometry(2.5, 3.75);
+      const mat = new THREE.MeshBasicMaterial({
+        map: tex,
+        side: THREE.DoubleSide,
+        transparent: true,
+      });
+      const plane = new THREE.Mesh(geo, mat);
+      plane.position.copy(pos);
+      plane.userData = { type: 'poster', src: altPath, billboard: true };
+      scene.add(plane);
+      activeNodes.push(plane);
+      clickableObjects.push(plane);
+
+      createLine(new THREE.Vector3(0, 3, 0), pos, 0x442211);
+    };
+    img.onerror = () => {};
+    img.src = altPath;
+  }
+
+  animateCamera(new THREE.Vector3(0, 15, 22), new THREE.Vector3(0, 0, 0));
+}
+
+// ─── POSTER OVERLAY ─────────────────────────────────────────────────────
+
+window.closePoster = function() {
+  document.getElementById('poster-overlay').style.display = 'none';
+};
+
+function showPosterOverlay(src) {
+  const overlay = document.getElementById('poster-overlay');
+  const img = document.getElementById('poster-img');
+  img.src = src;
+  overlay.style.display = 'flex';
+}
+
+// ─── NAVIGATION ─────────────────────────────────────────────────────────
+
+window.goToHouses = function() { showHouses(); };
+window.goToMovies = function(i) { showMovies(i); };
+
+// ─── INTERACTION ────────────────────────────────────────────────────────
+
+renderer.domElement.addEventListener('click', (event) => {
+  if (animatingCamera) return;
+
+  mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+  mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+
+  raycaster.setFromCamera(mouse, camera);
+  const intersects = raycaster.intersectObjects(clickableObjects);
+
+  if (intersects.length > 0) {
+    const obj = intersects[0].object;
+    const data = obj.userData;
+
+    if (data.type === 'palace') {
+      showMovies(data.index);
+    } else if (data.type === 'film') {
+      showPosters(currentPalace, data.index);
+    } else if (data.type === 'poster') {
+      showPosterOverlay(data.src);
+    }
+  }
+});
+
+// Hover cursor
+renderer.domElement.addEventListener('mousemove', (event) => {
+  mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+  mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+
+  raycaster.setFromCamera(mouse, camera);
+  const intersects = raycaster.intersectObjects(clickableObjects);
+  renderer.domElement.style.cursor = intersects.length > 0 ? 'pointer' : 'default';
+});
+
+// Resize
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// ─── ANIMATION LOOP ─────────────────────────────────────────────────────
+
+const clock = new THREE.Clock();
+
+function animate() {
+  requestAnimationFrame(animate);
+  const t = clock.getElapsedTime();
+
+  // Billboard: make poster planes always face the camera
+  activeNodes.forEach((node, i) => {
+    if (node.userData?.billboard) {
+      node.quaternion.copy(camera.quaternion);
+    }
+  });
+
+  controls.update();
+  renderer.render(scene, camera);
+}
+
+// ─── INIT ───────────────────────────────────────────────────────────────
+
+document.getElementById('loading').style.display = 'none';
+showHouses();
+animate();
+
+</script>
+</body>
+</html>

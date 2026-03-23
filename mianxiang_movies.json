@@ -1,0 +1,547 @@
+{
+  "project": "Mian Xiang App — Movie Poster Mood Boards",
+  "description": "60 films organized by the 12 palaces of Chinese physiognomy (面相). Download poster for each film to build mood boards per palace.",
+  "instructions": "For each film, search and download the official movie poster. Save each poster as: palace_{palace_number}_{snake_case_title}.jpg. Group into folders by palace.",
+  "palaces": [
+    {
+      "palace_number": 1,
+      "chinese": "命宫",
+      "name": "Life & Destiny Palace",
+      "folder": "palace_01_life_destiny",
+      "films": [
+        {
+          "title": "2001: A Space Odyssey",
+          "director": "Stanley Kubrick",
+          "year": 1968,
+          "country": "USA",
+          "filename": "palace_01_2001_a_space_odyssey.jpg"
+        },
+        {
+          "title": "Stalker",
+          "director": "Andrei Tarkovsky",
+          "year": 1979,
+          "country": "USSR",
+          "filename": "palace_01_stalker.jpg"
+        },
+        {
+          "title": "Synecdoche, New York",
+          "director": "Charlie Kaufman",
+          "year": 2008,
+          "country": "USA",
+          "filename": "palace_01_synecdoche_new_york.jpg"
+        },
+        {
+          "title": "Ikiru",
+          "director": "Akira Kurosawa",
+          "year": 1952,
+          "country": "Japan",
+          "asian": true,
+          "filename": "palace_01_ikiru.jpg"
+        },
+        {
+          "title": "Tokyo Story",
+          "director": "Yasujiro Ozu",
+          "year": 1953,
+          "country": "Japan",
+          "asian": true,
+          "filename": "palace_01_tokyo_story.jpg"
+        }
+      ]
+    },
+    {
+      "palace_number": 2,
+      "chinese": "官禄宫",
+      "name": "Career & Status Palace",
+      "folder": "palace_02_career_status",
+      "films": [
+        {
+          "title": "There Will Be Blood",
+          "director": "Paul Thomas Anderson",
+          "year": 2007,
+          "country": "USA",
+          "filename": "palace_02_there_will_be_blood.jpg"
+        },
+        {
+          "title": "All About Eve",
+          "director": "Joseph L. Mankiewicz",
+          "year": 1950,
+          "country": "USA",
+          "filename": "palace_02_all_about_eve.jpg"
+        },
+        {
+          "title": "Sweet Smell of Success",
+          "director": "Alexander Mackendrick",
+          "year": 1957,
+          "country": "USA",
+          "filename": "palace_02_sweet_smell_of_success.jpg"
+        },
+        {
+          "title": "Guru",
+          "director": "Mani Ratnam",
+          "year": 2007,
+          "country": "India",
+          "asian": true,
+          "filename": "palace_02_guru.jpg"
+        },
+        {
+          "title": "Hero",
+          "director": "Zhang Yimou",
+          "year": 2002,
+          "country": "China",
+          "asian": true,
+          "filename": "palace_02_hero.jpg"
+        }
+      ]
+    },
+    {
+      "palace_number": 3,
+      "chinese": "财帛宫",
+      "name": "Wealth Palace",
+      "folder": "palace_03_wealth",
+      "films": [
+        {
+          "title": "Citizen Kane",
+          "director": "Orson Welles",
+          "year": 1941,
+          "country": "USA",
+          "filename": "palace_03_citizen_kane.jpg"
+        },
+        {
+          "title": "Wall Street",
+          "director": "Oliver Stone",
+          "year": 1987,
+          "country": "USA",
+          "filename": "palace_03_wall_street.jpg"
+        },
+        {
+          "title": "Casino",
+          "director": "Martin Scorsese",
+          "year": 1995,
+          "country": "USA",
+          "filename": "palace_03_casino.jpg"
+        },
+        {
+          "title": "Raise the Red Lantern",
+          "director": "Zhang Yimou",
+          "year": 1991,
+          "country": "China",
+          "asian": true,
+          "filename": "palace_03_raise_the_red_lantern.jpg"
+        },
+        {
+          "title": "Devdas",
+          "director": "Sanjay Leela Bhansali",
+          "year": 2002,
+          "country": "India",
+          "asian": true,
+          "filename": "palace_03_devdas.jpg"
+        }
+      ]
+    },
+    {
+      "palace_number": 4,
+      "chinese": "夫妻宫",
+      "name": "Marriage & Love Palace",
+      "folder": "palace_04_love_marriage",
+      "films": [
+        {
+          "title": "Eternal Sunshine of the Spotless Mind",
+          "director": "Michel Gondry",
+          "year": 2004,
+          "country": "USA",
+          "filename": "palace_04_eternal_sunshine.jpg"
+        },
+        {
+          "title": "Before Sunrise",
+          "director": "Richard Linklater",
+          "year": 1995,
+          "country": "USA",
+          "filename": "palace_04_before_sunrise.jpg"
+        },
+        {
+          "title": "Casablanca",
+          "director": "Michael Curtiz",
+          "year": 1942,
+          "country": "USA",
+          "filename": "palace_04_casablanca.jpg"
+        },
+        {
+          "title": "In the Mood for Love",
+          "director": "Wong Kar-wai",
+          "year": 2000,
+          "country": "Hong Kong",
+          "asian": true,
+          "filename": "palace_04_in_the_mood_for_love.jpg"
+        },
+        {
+          "title": "Dilwale Dulhania Le Jayenge",
+          "director": "Aditya Chopra",
+          "year": 1995,
+          "country": "India",
+          "asian": true,
+          "filename": "palace_04_ddlj.jpg"
+        }
+      ]
+    },
+    {
+      "palace_number": 5,
+      "chinese": "子女宫",
+      "name": "Children Palace",
+      "folder": "palace_05_children",
+      "films": [
+        {
+          "title": "The 400 Blows",
+          "director": "François Truffaut",
+          "year": 1959,
+          "country": "France",
+          "filename": "palace_05_the_400_blows.jpg"
+        },
+        {
+          "title": "Bicycle Thieves",
+          "director": "Vittorio De Sica",
+          "year": 1948,
+          "country": "Italy",
+          "filename": "palace_05_bicycle_thieves.jpg"
+        },
+        {
+          "title": "Central Station",
+          "director": "Walter Salles",
+          "year": 1998,
+          "country": "Brazil",
+          "filename": "palace_05_central_station.jpg"
+        },
+        {
+          "title": "Pather Panchali",
+          "director": "Satyajit Ray",
+          "year": 1955,
+          "country": "India",
+          "asian": true,
+          "filename": "palace_05_pather_panchali.jpg"
+        },
+        {
+          "title": "Nobody Knows",
+          "director": "Hirokazu Koreeda",
+          "year": 2004,
+          "country": "Japan",
+          "asian": true,
+          "filename": "palace_05_nobody_knows.jpg"
+        }
+      ]
+    },
+    {
+      "palace_number": 6,
+      "chinese": "兄弟宫",
+      "name": "Siblings & Social Palace",
+      "folder": "palace_06_social_siblings",
+      "films": [
+        {
+          "title": "Stand By Me",
+          "director": "Rob Reiner",
+          "year": 1986,
+          "country": "USA",
+          "filename": "palace_06_stand_by_me.jpg"
+        },
+        {
+          "title": "The Royal Tenenbaums",
+          "director": "Wes Anderson",
+          "year": 2001,
+          "country": "USA",
+          "filename": "palace_06_the_royal_tenenbaums.jpg"
+        },
+        {
+          "title": "Dazed and Confused",
+          "director": "Richard Linklater",
+          "year": 1993,
+          "country": "USA",
+          "filename": "palace_06_dazed_and_confused.jpg"
+        },
+        {
+          "title": "Dil Chahta Hai",
+          "director": "Farhan Akhtar",
+          "year": 2001,
+          "country": "India",
+          "asian": true,
+          "filename": "palace_06_dil_chahta_hai.jpg"
+        },
+        {
+          "title": "Sholay",
+          "director": "Ramesh Sippy",
+          "year": 1975,
+          "country": "India",
+          "asian": true,
+          "filename": "palace_06_sholay.jpg"
+        }
+      ]
+    },
+    {
+      "palace_number": 7,
+      "chinese": "疾厄宫",
+      "name": "Health Palace",
+      "folder": "palace_07_health",
+      "films": [
+        {
+          "title": "The Wrestler",
+          "director": "Darren Aronofsky",
+          "year": 2008,
+          "country": "USA",
+          "filename": "palace_07_the_wrestler.jpg"
+        },
+        {
+          "title": "Philadelphia",
+          "director": "Jonathan Demme",
+          "year": 1993,
+          "country": "USA",
+          "filename": "palace_07_philadelphia.jpg"
+        },
+        {
+          "title": "The Diving Bell and the Butterfly",
+          "director": "Julian Schnabel",
+          "year": 2007,
+          "country": "France",
+          "filename": "palace_07_the_diving_bell.jpg"
+        },
+        {
+          "title": "Anand",
+          "director": "Hrishikesh Mukherjee",
+          "year": 1971,
+          "country": "India",
+          "asian": true,
+          "filename": "palace_07_anand.jpg"
+        },
+        {
+          "title": "Departures",
+          "director": "Yojiro Takita",
+          "year": 2008,
+          "country": "Japan",
+          "asian": true,
+          "filename": "palace_07_departures.jpg"
+        }
+      ]
+    },
+    {
+      "palace_number": 8,
+      "chinese": "迁移宫",
+      "name": "Travel & Change Palace",
+      "folder": "palace_08_travel_change",
+      "films": [
+        {
+          "title": "The Motorcycle Diaries",
+          "director": "Walter Salles",
+          "year": 2004,
+          "country": "Argentina",
+          "filename": "palace_08_motorcycle_diaries.jpg"
+        },
+        {
+          "title": "Lost in Translation",
+          "director": "Sofia Coppola",
+          "year": 2003,
+          "country": "USA",
+          "filename": "palace_08_lost_in_translation.jpg"
+        },
+        {
+          "title": "Into the Wild",
+          "director": "Sean Penn",
+          "year": 2007,
+          "country": "USA",
+          "filename": "palace_08_into_the_wild.jpg"
+        },
+        {
+          "title": "Yi Yi",
+          "director": "Edward Yang",
+          "year": 2000,
+          "country": "Taiwan",
+          "asian": true,
+          "filename": "palace_08_yi_yi.jpg"
+        },
+        {
+          "title": "The Darjeeling Limited",
+          "director": "Wes Anderson",
+          "year": 2007,
+          "country": "USA/India",
+          "asian": true,
+          "filename": "palace_08_darjeeling_limited.jpg"
+        }
+      ]
+    },
+    {
+      "palace_number": 9,
+      "chinese": "奴仆宫",
+      "name": "Support Palace",
+      "folder": "palace_09_support",
+      "films": [
+        {
+          "title": "The Godfather",
+          "director": "Francis Ford Coppola",
+          "year": 1972,
+          "country": "USA",
+          "filename": "palace_09_the_godfather.jpg"
+        },
+        {
+          "title": "Goodfellas",
+          "director": "Martin Scorsese",
+          "year": 1990,
+          "country": "USA",
+          "filename": "palace_09_goodfellas.jpg"
+        },
+        {
+          "title": "Heat",
+          "director": "Michael Mann",
+          "year": 1995,
+          "country": "USA",
+          "filename": "palace_09_heat.jpg"
+        },
+        {
+          "title": "Rang De Basanti",
+          "director": "Rakeysh Omprakash Mehra",
+          "year": 2006,
+          "country": "India",
+          "asian": true,
+          "filename": "palace_09_rang_de_basanti.jpg"
+        },
+        {
+          "title": "A Better Tomorrow",
+          "director": "John Woo",
+          "year": 1986,
+          "country": "Hong Kong",
+          "asian": true,
+          "filename": "palace_09_a_better_tomorrow.jpg"
+        }
+      ]
+    },
+    {
+      "palace_number": 10,
+      "chinese": "田宅宫",
+      "name": "Property Palace",
+      "folder": "palace_10_property",
+      "films": [
+        {
+          "title": "Rebecca",
+          "director": "Alfred Hitchcock",
+          "year": 1940,
+          "country": "USA",
+          "filename": "palace_10_rebecca.jpg"
+        },
+        {
+          "title": "The Shining",
+          "director": "Stanley Kubrick",
+          "year": 1980,
+          "country": "USA",
+          "filename": "palace_10_the_shining.jpg"
+        },
+        {
+          "title": "Gone with the Wind",
+          "director": "Victor Fleming",
+          "year": 1939,
+          "country": "USA",
+          "filename": "palace_10_gone_with_the_wind.jpg"
+        },
+        {
+          "title": "Spirited Away",
+          "director": "Hayao Miyazaki",
+          "year": 2001,
+          "country": "Japan",
+          "asian": true,
+          "filename": "palace_10_spirited_away.jpg"
+        },
+        {
+          "title": "Mughal-E-Azam",
+          "director": "K. Asif",
+          "year": 1960,
+          "country": "India",
+          "asian": true,
+          "filename": "palace_10_mughal_e_azam.jpg"
+        }
+      ]
+    },
+    {
+      "palace_number": 11,
+      "chinese": "福德宫",
+      "name": "Fortune & Happiness Palace",
+      "folder": "palace_11_fortune_happiness",
+      "films": [
+        {
+          "title": "Amélie",
+          "director": "Jean-Pierre Jeunet",
+          "year": 2001,
+          "country": "France",
+          "filename": "palace_11_amelie.jpg"
+        },
+        {
+          "title": "Cinema Paradiso",
+          "director": "Giuseppe Tornatore",
+          "year": 1988,
+          "country": "Italy",
+          "filename": "palace_11_cinema_paradiso.jpg"
+        },
+        {
+          "title": "Babette's Feast",
+          "director": "Gabriel Axel",
+          "year": 1987,
+          "country": "Denmark",
+          "filename": "palace_11_babettes_feast.jpg"
+        },
+        {
+          "title": "Shall We Dance?",
+          "director": "Masayuki Suo",
+          "year": 1996,
+          "country": "Japan",
+          "asian": true,
+          "filename": "palace_11_shall_we_dance.jpg"
+        },
+        {
+          "title": "3 Idiots",
+          "director": "Rajkumar Hirani",
+          "year": 2009,
+          "country": "India",
+          "asian": true,
+          "filename": "palace_11_3_idiots.jpg"
+        }
+      ]
+    },
+    {
+      "palace_number": 12,
+      "chinese": "父母宫",
+      "name": "Parents Palace",
+      "folder": "palace_12_parents",
+      "films": [
+        {
+          "title": "Ordinary People",
+          "director": "Robert Redford",
+          "year": 1980,
+          "country": "USA",
+          "filename": "palace_12_ordinary_people.jpg"
+        },
+        {
+          "title": "Secrets & Lies",
+          "director": "Mike Leigh",
+          "year": 1996,
+          "country": "UK",
+          "filename": "palace_12_secrets_and_lies.jpg"
+        },
+        {
+          "title": "The Ice Storm",
+          "director": "Ang Lee",
+          "year": 1997,
+          "country": "USA",
+          "filename": "palace_12_the_ice_storm.jpg"
+        },
+        {
+          "title": "Mother",
+          "director": "Bong Joon-ho",
+          "year": 2009,
+          "country": "South Korea",
+          "asian": true,
+          "filename": "palace_12_mother.jpg"
+        },
+        {
+          "title": "Deewar",
+          "director": "Yash Chopra",
+          "year": 1975,
+          "country": "India",
+          "asian": true,
+          "filename": "palace_12_deewar.jpg"
+        }
+      ]
+    }
+  ]
+}
