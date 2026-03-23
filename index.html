@@ -46,7 +46,7 @@
     left: 0; right: 0;
     text-align: center;
     z-index: 100;
-    pointer-events: none;
+    pointer-events: auto;
     transition: opacity 0.5s;
   }
   #title h1 {
@@ -71,7 +71,7 @@
     text-transform: uppercase;
     color: rgba(255,255,255,0.2);
     z-index: 100;
-    pointer-events: none;
+    pointer-events: auto;
   }
 
   #poster-overlay {
@@ -82,14 +82,86 @@
     justify-content: center;
     align-items: center;
     z-index: 200;
-    cursor: pointer;
   }
   #poster-overlay img {
-    max-height: 85vh;
-    max-width: 90vw;
+    max-height: 75vh;
+    max-width: 80vw;
     border-radius: 8px;
     box-shadow: 0 20px 80px rgba(180,100,40,0.3);
   }
+  #poster-actions {
+    position: absolute;
+    bottom: 60px;
+    display: flex;
+    gap: 16px;
+  }
+  #poster-actions button {
+    padding: 12px 28px;
+    border: 1px solid rgba(255,255,255,0.2);
+    background: rgba(255,255,255,0.08);
+    color: #fff;
+    font-size: 13px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  #poster-actions button:hover {
+    background: rgba(255,255,255,0.15);
+    border-color: rgba(255,255,255,0.4);
+  }
+  #poster-actions .save-btn { border-color: rgba(221,136,68,0.5); color: #dd8844; }
+  #poster-actions .save-btn:hover { background: rgba(221,136,68,0.15); }
+  #poster-actions .saved { border-color: rgba(100,200,100,0.5); color: #6c6; }
+  .view-btn {
+    padding: 8px 18px;
+    border: 1px solid rgba(255,255,255,0.15);
+    background: rgba(255,255,255,0.06);
+    color: rgba(255,255,255,0.5);
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    font-family: inherit;
+    border-radius: 20px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .view-btn:hover {
+    background: rgba(255,255,255,0.12);
+    color: rgba(255,255,255,0.8);
+  }
+  .view-btn.active {
+    border-color: rgba(221,136,68,0.5);
+    color: #dd8844;
+    background: rgba(221,136,68,0.1);
+  }
+  #poster-controls {
+    position: fixed;
+    top: 24px;
+    right: 32px;
+    z-index: 100;
+    display: none;
+    gap: 8px;
+  }
+  #fav-toast {
+    position: fixed;
+    top: 80px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 10px 24px;
+    background: rgba(221,136,68,0.9);
+    color: #fff;
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    border-radius: 20px;
+    z-index: 300;
+    opacity: 0;
+    transition: opacity 0.3s;
+    pointer-events: none;
+  }
+  #fav-toast.show { opacity: 1; }
 
   .loading {
     position: fixed;
@@ -112,11 +184,21 @@
   <p>Mien Shiang Moodboard</p>
 </div>
 <div id="hint">Click a house to explore</div>
-<div id="poster-overlay" onclick="closePoster()">
+<div id="poster-overlay" onclick="if(event.target===this)window.closePoster()">
   <img id="poster-img" src="">
+  <div id="poster-actions">
+    <button class="save-btn" id="save-btn" onclick="window.toggleFavorite()">SAVE TO FAVORITES</button>
+    <button onclick="window.closePoster()">CLOSE</button>
+  </div>
 </div>
+<div id="poster-controls">
+  <button class="view-btn" id="spiral-btn" onclick="window.toggleSpiralView()">Spiral View</button>
+  <button class="view-btn" id="invert-scroll" onclick="window.toggleInvertScroll()">Invert Scroll</button>
+</div>
+<div id="fav-toast"></div>
 <div class="loading" id="loading">SCANNING POSTERS...</div>
 
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 <script type="importmap">
 {
   "imports": {
@@ -395,9 +477,22 @@ function showHouses() {
   currentLevel = 'houses';
   currentPalace = null;
   currentFilm = null;
+  updateInvertButton();
 
   document.getElementById('breadcrumb').innerHTML = '<span class="current">12 HOUSES</span>';
-  document.getElementById('title').innerHTML = '<h1>12 HOUSES</h1><p>Mien Shiang Moodboard</p>';
+  const totalFavs = Object.values(getFavorites()).reduce((sum, arr) => sum + arr.length, 0);
+  const exportBtn = totalFavs > 0
+    ? `<button onclick="window.exportFavorites()" style="
+        cursor:pointer; color:#dd8844; font-size:11px; letter-spacing:3px;
+        text-transform:uppercase; background:rgba(221,136,68,0.1);
+        border:1px solid rgba(221,136,68,0.4); border-radius:24px;
+        padding:10px 28px; margin-bottom:16px; transition:all 0.2s;
+        font-family:inherit;
+      " onmouseover="this.style.background='rgba(221,136,68,0.2)'"
+         onmouseout="this.style.background='rgba(221,136,68,0.1)'"
+      >Export Favorites (${totalFavs})</button>`
+    : '';
+  document.getElementById('title').innerHTML = `${exportBtn}<h1>12 HOUSES</h1><p>Mien Shiang Moodboard</p>`;
   document.getElementById('hint').textContent = 'Click a house to explore';
 
   // Center node
@@ -430,12 +525,15 @@ function showMovies(palaceIndex) {
   currentLevel = 'movies';
   currentPalace = palaceIndex;
   currentFilm = null;
+  updateInvertButton();
 
   document.getElementById('breadcrumb').innerHTML =
     `<span onclick="window.goToHouses()">12 HOUSES</span><span class="sep">/</span><span class="current">${palace.name.toUpperCase()}</span>`;
   document.getElementById('title').innerHTML =
     `<h1>${palace.emoji} ${palace.name}</h1><p>${palace.chinese}</p>`;
-  document.getElementById('hint').textContent = 'Click a film to see all posters';
+  const favCount = getFavoritesForPalace(palace.folder).length;
+  const favText = favCount > 0 ? `<span onclick="window.goToFavorites(${palaceIndex})" style="cursor:pointer;color:#dd8844;">FAVORITES (${favCount})</span>` : '';
+  document.getElementById('hint').innerHTML = favText || 'Click a film to see all posters';
 
   const films = FILMS[palace.folder] || [];
   const centerPos = new THREE.Vector3(0, 0, 0);
@@ -482,6 +580,7 @@ function showPosters(palaceIndex, filmIndex) {
   const film = films[filmIndex];
   currentLevel = 'posters';
   currentFilm = filmIndex;
+  updateInvertButton();
 
   document.getElementById('breadcrumb').innerHTML =
     `<span onclick="window.goToHouses()">12 HOUSES</span><span class="sep">/</span>` +
@@ -491,92 +590,366 @@ function showPosters(palaceIndex, filmIndex) {
     `<h1>${film.title}</h1><p>${palace.name} — ${palace.chinese}</p>`;
   document.getElementById('hint').textContent = 'Click a poster to view full size';
 
-  // Center node with primary poster
-  const centerPos = new THREE.Vector3(0, 0, 0);
+  // First, probe all available posters to know the total count
   const primaryPath = `${palace.folder}/${film.base}.jpg`;
-  const primaryTex = textureLoader.load(primaryPath);
-  primaryTex.minFilter = THREE.LinearFilter;
-
-  const centerGeo = new THREE.PlaneGeometry(4, 6);
-  const centerMat = new THREE.MeshStandardMaterial({
-    map: primaryTex,
-    emissive: 0x221100,
-    emissiveIntensity: 0.3,
-    roughness: 0.7,
-    side: THREE.DoubleSide,
-  });
-  const centerPlane = new THREE.Mesh(centerGeo, centerMat);
-  centerPlane.position.copy(centerPos);
-  centerPlane.position.y = 3;
-  centerPlane.userData = { type: 'poster', src: primaryPath, billboard: true };
-  scene.add(centerPlane);
-  activeNodes.push(centerPlane);
-  clickableObjects.push(centerPlane);
-
-  // Load alt posters in concentric rings — probe up to 150 alts
   const maxAlts = 150;
-  let loadedCount = 0;
+  const allPosterPaths = [primaryPath];
+  let probesDone = 0;
 
+  // Probe all alts, then render once we know the total
   for (let i = 1; i <= maxAlts; i++) {
     const altNum = String(i).padStart(2, '0');
     const altPath = `${palace.folder}/${film.base}_alt_${altNum}.jpg`;
-
     const img = new Image();
-    img.onload = () => {
-      loadedCount++;
-      const perRing = 12;
-      const ringNum = Math.ceil(loadedCount / perRing);
-      const posInRing = ((loadedCount - 1) % perRing);
-      const radius = 8 + (ringNum - 1) * 5;
-      const angleOffset = (posInRing / perRing) * Math.PI * 2 - Math.PI / 2;
-
-      const pos = new THREE.Vector3(
-        Math.cos(angleOffset) * radius,
-        2,
-        Math.sin(angleOffset) * radius
-      );
-
-      const tex = textureLoader.load(altPath);
-      tex.minFilter = THREE.LinearFilter;
-      const geo = new THREE.PlaneGeometry(2.5, 3.75);
-      const mat = new THREE.MeshBasicMaterial({
-        map: tex,
-        side: THREE.DoubleSide,
-        transparent: true,
-      });
-      const plane = new THREE.Mesh(geo, mat);
-      plane.position.copy(pos);
-      plane.userData = { type: 'poster', src: altPath, billboard: true };
-      scene.add(plane);
-      activeNodes.push(plane);
-      clickableObjects.push(plane);
-
-      createLine(new THREE.Vector3(0, 3, 0), pos, 0x442211);
-    };
-    img.onerror = () => {};
+    img.onload = () => { allPosterPaths.push(altPath); probesDone++; checkDone(); };
+    img.onerror = () => { probesDone++; checkDone(); };
     img.src = altPath;
   }
 
-  animateCamera(new THREE.Vector3(0, 15, 22), new THREE.Vector3(0, 0, 0));
+  function checkDone() {
+    if (probesDone < maxAlts) return;
+    renderPosters(allPosterPaths, palace);
+  }
+
+  function renderPosters(paths, palace) {
+    const ordered = scrollInverted ? [...paths].reverse() : paths;
+
+    if (spiralView) {
+      // ─── SPIRAL LAYOUT (top-down view) ───
+      // Golden angle spiral for natural spread
+      const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+
+      ordered.forEach((src, i) => {
+        const size = i === 0 ? [4, 6] : [2.2, 3.3];
+        let pos;
+
+        if (i === 0) {
+          pos = new THREE.Vector3(0, 0, 0);
+        } else {
+          // More spacing — start further out and grow faster
+          const spiralRadius = 5 + 3.5 * Math.sqrt(i);
+          const angle = i * goldenAngle;
+          pos = new THREE.Vector3(
+            Math.cos(angle) * spiralRadius,
+            0,
+            Math.sin(angle) * spiralRadius
+          );
+        }
+
+        const tex = textureLoader.load(src);
+        tex.minFilter = THREE.LinearFilter;
+        const geo = new THREE.PlaneGeometry(size[0], size[1]);
+        const mat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide, transparent: true });
+        const plane = new THREE.Mesh(geo, mat);
+        plane.position.copy(pos);
+        // Face upward for top-down view
+        plane.rotation.x = -Math.PI / 2;
+        // Slight random-ish rotation per card for organic feel
+        if (i > 0) {
+          plane.rotation.z = (Math.sin(i * 1.7) * 0.3) + (i * goldenAngle * 0.05);
+        }
+        plane.userData = { type: 'poster', src, billboard: false };
+        scene.add(plane);
+        activeNodes.push(plane);
+        clickableObjects.push(plane);
+
+        if (i > 0) {
+          createLine(new THREE.Vector3(0, 0, 0), pos, 0x331a0a);
+        }
+      });
+
+      // Top-down camera, slightly offset so orbit rotation works
+      const maxR = 2.5 * Math.sqrt(ordered.length);
+      animateCamera(
+        new THREE.Vector3(0, maxR * 1.1, maxR * 0.15),
+        new THREE.Vector3(0, 0, 0)
+      );
+    } else {
+      // ─── RING LAYOUT (perspective view) ───
+      const perRing = 12;
+
+      ordered.forEach((src, i) => {
+        if (i === 0) {
+          const tex = textureLoader.load(src);
+          tex.minFilter = THREE.LinearFilter;
+          const geo = new THREE.PlaneGeometry(4, 6);
+          const mat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide, transparent: true });
+          const plane = new THREE.Mesh(geo, mat);
+          plane.position.set(0, 3, 0);
+          plane.userData = { type: 'poster', src, billboard: true };
+          scene.add(plane);
+          activeNodes.push(plane);
+          clickableObjects.push(plane);
+        } else {
+          const ringIndex = i - 1;
+          const ringNum = Math.floor(ringIndex / perRing);
+          const posInRing = ringIndex % perRing;
+          const totalInRing = Math.min(perRing, (ordered.length - 1) - ringNum * perRing);
+          const radius = 8 + ringNum * 5;
+          const angle = (posInRing / totalInRing) * Math.PI * 2 - Math.PI / 2;
+
+          const pos = new THREE.Vector3(
+            Math.cos(angle) * radius,
+            2,
+            Math.sin(angle) * radius
+          );
+
+          const tex = textureLoader.load(src);
+          tex.minFilter = THREE.LinearFilter;
+          const geo = new THREE.PlaneGeometry(2.5, 3.75);
+          const mat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide, transparent: true });
+          const plane = new THREE.Mesh(geo, mat);
+          plane.position.copy(pos);
+          plane.userData = { type: 'poster', src, billboard: true };
+          scene.add(plane);
+          activeNodes.push(plane);
+          clickableObjects.push(plane);
+
+          createLine(new THREE.Vector3(0, 3, 0), pos, 0x442211);
+        }
+      });
+
+      animateCamera(new THREE.Vector3(0, 15, 22), new THREE.Vector3(0, 0, 0));
+    }
+  }
+
+  if (!spiralView) {
+    animateCamera(new THREE.Vector3(0, 15, 22), new THREE.Vector3(0, 0, 0));
+  }
 }
+
+// ─── FAVORITES (localStorage) ───────────────────────────────────────────
+
+function getFavorites() {
+  try { return JSON.parse(localStorage.getItem('moodboard_favorites') || '{}'); }
+  catch { return {}; }
+}
+
+function saveFavorites(favs) {
+  localStorage.setItem('moodboard_favorites', JSON.stringify(favs));
+}
+
+function isFavorite(palaceFolder, src) {
+  const favs = getFavorites();
+  const list = favs[palaceFolder] || [];
+  return list.includes(src);
+}
+
+function addFavorite(palaceFolder, src) {
+  const favs = getFavorites();
+  if (!favs[palaceFolder]) favs[palaceFolder] = [];
+  if (!favs[palaceFolder].includes(src)) favs[palaceFolder].push(src);
+  saveFavorites(favs);
+}
+
+function removeFavorite(palaceFolder, src) {
+  const favs = getFavorites();
+  if (!favs[palaceFolder]) return;
+  favs[palaceFolder] = favs[palaceFolder].filter(s => s !== src);
+  if (favs[palaceFolder].length === 0) delete favs[palaceFolder];
+  saveFavorites(favs);
+}
+
+function getFavoritesForPalace(palaceFolder) {
+  const favs = getFavorites();
+  return favs[palaceFolder] || [];
+}
+
+function showToast(msg) {
+  const toast = document.getElementById('fav-toast');
+  toast.textContent = msg;
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 1500);
+}
+
+let currentOverlaySrc = null;
+let currentOverlayPalaceFolder = null;
 
 // ─── POSTER OVERLAY ─────────────────────────────────────────────────────
 
 window.closePoster = function() {
   document.getElementById('poster-overlay').style.display = 'none';
+  currentOverlaySrc = null;
 };
 
-function showPosterOverlay(src) {
+window.toggleFavorite = function() {
+  if (!currentOverlaySrc || !currentOverlayPalaceFolder) return;
+  const btn = document.getElementById('save-btn');
+
+  if (isFavorite(currentOverlayPalaceFolder, currentOverlaySrc)) {
+    removeFavorite(currentOverlayPalaceFolder, currentOverlaySrc);
+    btn.textContent = 'SAVE TO FAVORITES';
+    btn.classList.remove('saved');
+    showToast('Removed from favorites');
+  } else {
+    addFavorite(currentOverlayPalaceFolder, currentOverlaySrc);
+    btn.textContent = 'SAVED';
+    btn.classList.add('saved');
+    showToast('Saved to favorites');
+  }
+};
+
+function showPosterOverlay(src, palaceFolder) {
   const overlay = document.getElementById('poster-overlay');
   const img = document.getElementById('poster-img');
+  const btn = document.getElementById('save-btn');
+
   img.src = src;
+  currentOverlaySrc = src;
+  currentOverlayPalaceFolder = palaceFolder || (currentPalace !== null ? PALACES[currentPalace].folder : null);
+
+  if (currentOverlayPalaceFolder && isFavorite(currentOverlayPalaceFolder, src)) {
+    btn.textContent = 'SAVED';
+    btn.classList.add('saved');
+  } else {
+    btn.textContent = 'SAVE TO FAVORITES';
+    btn.classList.remove('saved');
+  }
+
   overlay.style.display = 'flex';
+}
+
+// ─── FAVORITES VIEW ─────────────────────────────────────────────────────
+
+function showFavorites(palaceIndex) {
+  clearScene();
+  const palace = PALACES[palaceIndex];
+  currentLevel = 'posters';
+  currentPalace = palaceIndex;
+  currentFilm = null;
+  updateInvertButton();
+
+  document.getElementById('breadcrumb').innerHTML =
+    `<span onclick="window.goToHouses()">12 HOUSES</span><span class="sep">/</span>` +
+    `<span onclick="window.goToMovies(${palaceIndex})">${palace.name.toUpperCase()}</span><span class="sep">/</span>` +
+    `<span class="current">FAVORITES</span>`;
+  document.getElementById('title').innerHTML =
+    `<h1>Favorites</h1><p>${palace.name} — ${palace.chinese}</p>`;
+  document.getElementById('hint').textContent = 'Click a poster to view full size';
+
+  const favs = getFavoritesForPalace(palace.folder);
+
+  if (favs.length === 0) {
+    document.getElementById('title').innerHTML =
+      `<h1>No Favorites Yet</h1><p>Click posters and save them to build your moodboard</p>`;
+    animateCamera(new THREE.Vector3(0, 10, 15), new THREE.Vector3(0, 0, 0));
+    return;
+  }
+
+  // Arrange favorites in a grid/circle
+  const perRing = Math.min(favs.length, 10);
+
+  favs.forEach((src, i) => {
+    const ringNum = Math.floor(i / perRing);
+    const posInRing = i % perRing;
+    const total = Math.min(perRing, favs.length - ringNum * perRing);
+    const radius = 6 + ringNum * 5;
+    const angle = (posInRing / total) * Math.PI * 2 - Math.PI / 2;
+
+    const pos = new THREE.Vector3(
+      Math.cos(angle) * radius,
+      2,
+      Math.sin(angle) * radius
+    );
+
+    const tex = textureLoader.load(src);
+    tex.minFilter = THREE.LinearFilter;
+    const geo = new THREE.PlaneGeometry(3, 4.5);
+    const mat = new THREE.MeshBasicMaterial({
+      map: tex,
+      side: THREE.DoubleSide,
+      transparent: true,
+    });
+    const plane = new THREE.Mesh(geo, mat);
+    plane.position.copy(pos);
+    plane.userData = { type: 'poster', src, billboard: true };
+    scene.add(plane);
+    activeNodes.push(plane);
+    clickableObjects.push(plane);
+  });
+
+  animateCamera(new THREE.Vector3(0, 12, 20), new THREE.Vector3(0, 0, 0));
 }
 
 // ─── NAVIGATION ─────────────────────────────────────────────────────────
 
 window.goToHouses = function() { showHouses(); };
 window.goToMovies = function(i) { showMovies(i); };
+window.goToFavorites = function(i) { showFavorites(i); };
+
+let scrollInverted = false;
+window.toggleInvertScroll = function() {
+  scrollInverted = !scrollInverted;
+  controls.zoomSpeed = scrollInverted ? -1 : 1;
+  const btn = document.getElementById('invert-scroll');
+  btn.classList.toggle('active', scrollInverted);
+  btn.textContent = scrollInverted ? 'Scroll Inverted' : 'Invert Scroll';
+
+  // Re-render current view with reversed card order
+  if (currentLevel === 'posters' && currentPalace !== null) {
+    if (currentFilm !== null) {
+      showPosters(currentPalace, currentFilm);
+    } else {
+      showFavorites(currentPalace);
+    }
+  }
+};
+
+let spiralView = false;
+
+function updateInvertButton() {
+  document.getElementById('poster-controls').style.display = (currentLevel === 'posters') ? 'flex' : 'none';
+}
+
+window.toggleSpiralView = function() {
+  spiralView = !spiralView;
+  const btn = document.getElementById('spiral-btn');
+  btn.classList.toggle('active', spiralView);
+  btn.textContent = spiralView ? 'Ring View' : 'Spiral View';
+
+  if (currentLevel === 'posters' && currentPalace !== null) {
+    if (currentFilm !== null) {
+      showPosters(currentPalace, currentFilm);
+    } else {
+      showFavorites(currentPalace);
+    }
+  }
+};
+
+window.exportFavorites = async function() {
+  const favs = getFavorites();
+  const totalFavs = Object.values(favs).reduce((sum, arr) => sum + arr.length, 0);
+  if (totalFavs === 0) return;
+
+  showToast('Zipping favorites...');
+  const zip = new JSZip();
+
+  for (const [folder, srcs] of Object.entries(favs)) {
+    const palace = PALACES.find(p => p.folder === folder);
+    const folderName = palace ? `${String(palace.num).padStart(2, '0')} - ${palace.name}` : folder;
+    const zipFolder = zip.folder(folderName);
+
+    for (const src of srcs) {
+      try {
+        const resp = await fetch(src);
+        const blob = await resp.blob();
+        const filename = src.split('/').pop();
+        zipFolder.file(filename, blob);
+      } catch (e) {
+        console.warn('Failed to fetch:', src);
+      }
+    }
+  }
+
+  const blob = await zip.generateAsync({ type: 'blob' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'mien-shiang-favorites.zip';
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('Download started!');
+};
 
 // ─── INTERACTION ────────────────────────────────────────────────────────
 
@@ -597,6 +970,8 @@ renderer.domElement.addEventListener('click', (event) => {
       showMovies(data.index);
     } else if (data.type === 'film') {
       showPosters(currentPalace, data.index);
+    } else if (data.type === 'favorites') {
+      showFavorites(data.palaceIndex);
     } else if (data.type === 'poster') {
       showPosterOverlay(data.src);
     }
@@ -634,6 +1009,14 @@ function animate() {
       node.quaternion.copy(camera.quaternion);
     }
   });
+
+  // Auto-rotate in spiral view
+  if (spiralView && currentLevel === 'posters') {
+    controls.autoRotate = true;
+    controls.autoRotateSpeed = -0.5; // clockwise, slow
+  } else {
+    controls.autoRotate = false;
+  }
 
   controls.update();
   renderer.render(scene, camera);
